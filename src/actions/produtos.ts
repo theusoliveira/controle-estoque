@@ -33,9 +33,7 @@ export async function listarProdutos(filtros?: FiltrosProduto) {
   }
 
   if (filtros?.estoqueBaixo) {
-    condicoes.push(
-      sql`${produtos.quantidade} <= ${produtos.quantidadeMinima}`
-    );
+    condicoes.push(sql`${produtos.quantidade} <= ${produtos.quantidadeMinima}`);
   }
 
   if (filtros?.validadeProxima) {
@@ -49,13 +47,11 @@ export async function listarProdutos(filtros?: FiltrosProduto) {
     );
   }
 
-  const resultado = await db.query.produtos.findMany({
+  return db.query.produtos.findMany({
     where: condicoes.length > 0 ? and(...condicoes) : undefined,
     with: { categoria: true },
     orderBy: (p, { asc }) => [asc(p.nome)],
   });
-
-  return resultado;
 }
 
 export async function buscarProduto(id: number) {
@@ -65,54 +61,77 @@ export async function buscarProduto(id: number) {
   });
 }
 
+function prepararValoresProduto(validado: ReturnType<typeof schemaProduto.parse>) {
+  return {
+    nome: validado.nome,
+    descricao: validado.descricao ?? null,
+    categoriaId: validado.categoriaId ?? null,
+    marca: validado.marca ?? null,
+    sku: validado.sku ?? null,
+    lote: validado.lote ?? null,
+    validade: validado.validade ? new Date(validado.validade) : null,
+    preco: validado.preco != null ? String(validado.preco) : null,
+    precoCusto: validado.precoCusto != null ? String(validado.precoCusto) : null,
+    quantidade: validado.quantidade,
+    quantidadeMinima: validado.quantidadeMinima ?? 0,
+    unidade: validado.unidade ?? 'un',
+    localizacao: validado.localizacao ?? null,
+    numeroNota: validado.numeroNota ?? null,
+    fornecedor: validado.fornecedor ?? null,
+    observacoes: validado.observacoes ?? null,
+  };
+}
+
 export async function criarProduto(data: unknown) {
-  const validado = schemaProduto.parse(data);
+  try {
+    const validado = schemaProduto.parse(data);
+    const valores = prepararValoresProduto(validado);
 
-  const [novo] = await db
-    .insert(produtos)
-    .values({
-      ...validado,
-      validade: validado.validade ? new Date(validado.validade) : null,
-      preco: validado.preco?.toString() ?? null,
-      precoCusto: validado.precoCusto?.toString() ?? null,
-    })
-    .returning();
+    const [novo] = await db
+      .insert(produtos)
+      .values(valores)
+      .returning();
 
-  revalidatePath('/produtos');
-  revalidatePath('/dashboard');
-  return { sucesso: true, produto: novo };
+    revalidatePath('/produtos');
+    revalidatePath('/dashboard');
+    return { sucesso: true, produto: novo };
+  } catch (err) {
+    console.error('Erro ao criar produto:', err);
+    return { sucesso: false, erro: 'Erro ao cadastrar produto' };
+  }
 }
 
 export async function atualizarProduto(id: number, data: unknown) {
-  const validado = schemaProduto.parse(data);
+  try {
+    const validado = schemaProduto.parse(data);
+    const valores = prepararValoresProduto(validado);
 
-  const [atualizado] = await db
-    .update(produtos)
-    .set({
-      ...validado,
-      validade: validado.validade ? new Date(validado.validade) : null,
-      preco: validado.preco?.toString() ?? null,
-      precoCusto: validado.precoCusto?.toString() ?? null,
-      atualizadoEm: new Date(),
-    })
-    .where(eq(produtos.id, id))
-    .returning();
+    const [atualizado] = await db
+      .update(produtos)
+      .set({ ...valores, atualizadoEm: new Date() })
+      .where(eq(produtos.id, id))
+      .returning();
 
-  revalidatePath('/produtos');
-  revalidatePath(`/produtos/${id}`);
-  revalidatePath('/dashboard');
-  return { sucesso: true, produto: atualizado };
+    revalidatePath('/produtos');
+    revalidatePath('/dashboard');
+    return { sucesso: true, produto: atualizado };
+  } catch (err) {
+    console.error('Erro ao atualizar produto:', err);
+    return { sucesso: false, erro: 'Erro ao atualizar produto' };
+  }
 }
 
 export async function excluirProduto(id: number) {
-  await db
-    .update(produtos)
-    .set({ ativo: 0, atualizadoEm: new Date() })
-    .where(eq(produtos.id, id));
+  try {
+    await db.delete(produtos).where(eq(produtos.id, id));
 
-  revalidatePath('/produtos');
-  revalidatePath('/dashboard');
-  return { sucesso: true };
+    revalidatePath('/produtos');
+    revalidatePath('/dashboard');
+    return { sucesso: true };
+  } catch (err) {
+    console.error('Erro ao excluir produto:', err);
+    return { sucesso: false, erro: 'Erro ao excluir produto' };
+  }
 }
 
 export async function obterEstatisticas() {

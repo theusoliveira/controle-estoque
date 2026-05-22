@@ -7,11 +7,12 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import type { Produto } from '@/lib/db/schema';
+import type { Produto, Movimentacao } from '@/lib/db/schema';
 import { cn } from '@/lib/utils';
 
 interface MovimentacaoFormProps {
   produtos: Produto[];
+  movimentacao?: Movimentacao;
   produtoIdInicial?: number;
   tipoInicial?: 'entrada' | 'saida';
   onSubmit: (data: MovimentacaoFormData) => Promise<void>;
@@ -21,23 +22,29 @@ interface MovimentacaoFormProps {
 
 export function MovimentacaoForm({
   produtos,
+  movimentacao,
   produtoIdInicial,
   tipoInicial,
   onSubmit,
   onCancel,
   loading,
 }: MovimentacaoFormProps) {
-  const {
-    register,
-    handleSubmit,
-    watch,
-    formState: { errors },
-  } = useForm<MovimentacaoFormData>({
+  const { register, handleSubmit, watch, formState: { errors } } = useForm<MovimentacaoFormData>({
     resolver: zodResolver(schemaMovimentacao) as any,
-    defaultValues: {
-      produtoId: produtoIdInicial,
-      tipo: tipoInicial ?? 'entrada',
-    },
+    defaultValues: movimentacao
+      ? {
+          produtoId: movimentacao.produtoId,
+          tipo: movimentacao.tipo,
+          quantidade: movimentacao.quantidade,
+          motivo: movimentacao.motivo ?? '',
+          numeroNota: movimentacao.numeroNota ?? '',
+          responsavel: movimentacao.responsavel ?? '',
+          observacoes: movimentacao.observacoes ?? '',
+        }
+      : {
+          produtoId: produtoIdInicial,
+          tipo: tipoInicial ?? 'entrada',
+        },
   });
 
   const tipo = watch('tipo');
@@ -73,12 +80,10 @@ export function MovimentacaoForm({
       <Select
         label="Produto"
         required
-        options={produtos.map((p) => ({
-          value: p.id,
-          label: `${p.nome}${p.sku ? ` (${p.sku})` : ''}`,
-        }))}
+        options={produtos.map((p) => ({ value: p.id, label: `${p.nome}${p.sku ? ` (${p.sku})` : ''}` }))}
         placeholder="Selecionar produto..."
         error={errors.produtoId?.message}
+        disabled={!!movimentacao}
         {...register('produtoId')}
       />
 
@@ -103,18 +108,9 @@ export function MovimentacaoForm({
         placeholder="0"
       />
 
-      {/* Informações complementares */}
       <div className="grid grid-cols-2 gap-3">
-        <Input
-          label="Número da Nota"
-          {...register('numeroNota')}
-          placeholder="NF-00000"
-        />
-        <Input
-          label="Responsável"
-          {...register('responsavel')}
-          placeholder="Nome do responsável"
-        />
+        <Input label="Número da Nota" {...register('numeroNota')} placeholder="NF-00000" />
+        <Input label="Responsável" {...register('responsavel')} placeholder="Nome do responsável" />
       </div>
 
       <Input
@@ -123,22 +119,18 @@ export function MovimentacaoForm({
         placeholder={tipo === 'saida' ? 'Ex: Venda, consumo interno...' : 'Ex: Compra, devolução...'}
       />
 
-      <Textarea
-        label="Observações"
-        {...register('observacoes')}
-        placeholder="Informações adicionais..."
-      />
+      <Textarea label="Observações" {...register('observacoes')} placeholder="Informações adicionais..." />
 
       <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
-        <Button type="button" variant="outline" onClick={onCancel}>
-          Cancelar
-        </Button>
+        <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
         <Button
           type="submit"
           loading={loading}
           className={tipo === 'saida' ? 'bg-red-600 hover:bg-red-700' : ''}
         >
-          Registrar {tipo === 'entrada' ? 'Entrada' : 'Saída'}
+          {movimentacao
+            ? 'Salvar Alterações'
+            : `Registrar ${tipo === 'entrada' ? 'Entrada' : 'Saída'}`}
         </Button>
       </div>
     </form>

@@ -13,15 +13,12 @@ export async function listarMovimentacoes(filtros?: FiltrosMovimentacao) {
   if (filtros?.produtoId) {
     condicoes.push(eq(movimentacoes.produtoId, filtros.produtoId));
   }
-
   if (filtros?.tipo) {
     condicoes.push(eq(movimentacoes.tipo, filtros.tipo));
   }
-
   if (filtros?.dataInicio) {
     condicoes.push(gte(movimentacoes.criadoEm, new Date(filtros.dataInicio)));
   }
-
   if (filtros?.dataFim) {
     const fim = new Date(filtros.dataFim);
     fim.setHours(23, 59, 59, 999);
@@ -37,32 +34,30 @@ export async function listarMovimentacoes(filtros?: FiltrosMovimentacao) {
 }
 
 export async function registrarMovimentacao(data: unknown) {
-  const validado = schemaMovimentacao.parse(data);
+  try {
+    const validado = schemaMovimentacao.parse(data);
 
-  // Busca produto atual
-  const produto = await db.query.produtos.findFirst({
-    where: eq(produtos.id, validado.produtoId),
-  });
+    const produto = await db.query.produtos.findFirst({
+      where: eq(produtos.id, validado.produtoId),
+    });
 
-  if (!produto) {
-    return { sucesso: false, erro: 'Produto não encontrado' };
-  }
-
-  const quantidadeAnterior = produto.quantidade;
-  let quantidadeNova: number;
-
-  if (validado.tipo === 'entrada') {
-    quantidadeNova = quantidadeAnterior + validado.quantidade;
-  } else {
-    if (validado.quantidade > quantidadeAnterior) {
-      return { sucesso: false, erro: 'Quantidade insuficiente em estoque' };
+    if (!produto) {
+      return { sucesso: false, erro: 'Produto não encontrado' };
     }
-    quantidadeNova = quantidadeAnterior - validado.quantidade;
-  }
 
-  // Registra movimentação e atualiza produto em transação
-  await db.transaction(async (tx) => {
-    await tx.insert(movimentacoes).values({
+    const quantidadeAnterior = produto.quantidade;
+    let quantidadeNova: number;
+
+    if (validado.tipo === 'entrada') {
+      quantidadeNova = quantidadeAnterior + validado.quantidade;
+    } else {
+      if (validado.quantidade > quantidadeAnterior) {
+        return { sucesso: false, erro: 'Quantidade insuficiente em estoque' };
+      }
+      quantidadeNova = quantidadeAnterior - validado.quantidade;
+    }
+
+    await db.insert(movimentacoes).values({
       produtoId: validado.produtoId,
       tipo: validado.tipo,
       quantidade: validado.quantidade,
@@ -74,14 +69,134 @@ export async function registrarMovimentacao(data: unknown) {
       observacoes: validado.observacoes ?? null,
     });
 
-    await tx
+    await db
       .update(produtos)
       .set({ quantidade: quantidadeNova, atualizadoEm: new Date() })
       .where(eq(produtos.id, validado.produtoId));
-  });
 
-  revalidatePath('/produtos');
-  revalidatePath('/movimentacoes');
-  revalidatePath('/dashboard');
-  return { sucesso: true };
+    revalidatePath('/produtos');
+    revalidatePath('/movimentacoes');
+    revalidatePath('/dashboard');
+    return { sucesso: true };
+  } catch (err) {
+    console.error('Erro ao registrar movimentação:', err);
+    return { sucesso: false, erro: 'Erro interno ao registrar movimentação' };
+  }
+}
+
+export async function atualizarMovimentacao(id: number, data: unknown) {
+  try {
+    const validado = schemaMovimentacao.parse(data);
+
+    // Busca movimentação atual para reverter o estoque
+    const movAtual = await db.query.movimentacoes.findFirst({
+      where: eq(movimentacoes.id, id),
+    });
+
+    if (!movAtual) {
+      return { sucesso: false, erro: 'Movimentação não encontrada' };
+    }
+
+    const produto = await db.query.produtos.findFirst({
+      where: eq(produtos.id, movAtual.produtoId),
+    });
+
+    if (!produto) {
+      return { sucesso: false, erro: 'Produto não encontrado' };
+    }
+
+    // Reverte o efeito da movimentação antiga no estoque
+    let estoqueRevertido: number;
+    if (movAtual.tipo === 'entrada') {
+      estoqueRevertido = produto.quantidade - movAtual.quantidade;
+    } else {
+      estoqueRevertido = produto.quantidade + movAtual.quantidade;
+    }
+
+    // Aplica o efeito da nova movimentação
+    let quantidadeNova: number;
+    if (validado.tipo === 'entrada') {
+      quantidadeNova = estoqueRevertido + validado.quantidade;
+    } else {
+      if (validado.quantidade > estoqueRevertido) {
+        return { sucesso: false, erro: 'Quantidade insuficiente em estoque' };
+      }
+      quantidadeNova = estoqueRevertido - validado.quantidade;
+    }
+
+    await db
+      .update(movimentacoes)
+      .set({
+        tipo: validado.tipo,
+        quantidade: validado.quantidade,
+        quantidadeAnterior: estoqueRevertido,
+        quantidadeNova,
+        motivo: validado.motivo ?? null,
+        numeroNota: validado.numeroNota ?? null,
+        responsavel: validado.responsavel ?? null,
+        observacoes: validado.observacoes ?? null,
+      })
+      .where(eq(movimentacoes.id, id));
+
+    await db
+      .update(produtos)
+      .set({ quantidade: quantidadeNova, atualizadoEm: new Date() })
+      .where(eq(produtos.id, movAtual.produtoId));
+
+    revalidatePath('/produtos');
+    revalidatePath('/movimentacoes');
+    revalidatePath('/dashboard');
+    return { sucesso: true };
+  } catch (err) {
+    console.error('Erro ao atualizar movimentação:', err);
+    return { sucesso: false, erro: 'Erro interno ao atualizar movimentação' };
+  }
+}
+
+export async function excluirMovimentacao(id: number) {
+  try {
+    // Busca movimentação para reverter o estoque antes de deletar
+    const movAtual = await db.query.movimentacoes.findFirst({
+      where: eq(movimentacoes.id, id),
+    });
+
+    if (!movAtual) {
+      return { sucesso: false, erro: 'Movimentação não encontrada' };
+    }
+
+    const produto = await db.query.produtos.findFirst({
+      where: eq(produtos.id, movAtual.produtoId),
+    });
+
+    if (!produto) {
+      return { sucesso: false, erro: 'Produto não encontrado' };
+    }
+
+    // Reverte o efeito da movimentação no estoque
+    let quantidadeRevertida: number;
+    if (movAtual.tipo === 'entrada') {
+      quantidadeRevertida = produto.quantidade - movAtual.quantidade;
+    } else {
+      quantidadeRevertida = produto.quantidade + movAtual.quantidade;
+    }
+
+    if (quantidadeRevertida < 0) {
+      return { sucesso: false, erro: 'Não é possível excluir: o estoque ficaria negativo' };
+    }
+
+    await db.delete(movimentacoes).where(eq(movimentacoes.id, id));
+
+    await db
+      .update(produtos)
+      .set({ quantidade: quantidadeRevertida, atualizadoEm: new Date() })
+      .where(eq(produtos.id, movAtual.produtoId));
+
+    revalidatePath('/produtos');
+    revalidatePath('/movimentacoes');
+    revalidatePath('/dashboard');
+    return { sucesso: true };
+  } catch (err) {
+    console.error('Erro ao excluir movimentação:', err);
+    return { sucesso: false, erro: 'Erro interno ao excluir movimentação' };
+  }
 }

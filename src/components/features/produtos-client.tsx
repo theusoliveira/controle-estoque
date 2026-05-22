@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Modal } from '@/components/ui/modal';
+import { Spinner } from '@/components/ui/spinner';
 import { ProdutoForm } from './produto-form';
 import { MovimentacaoForm } from './movimentacao-form';
 import { useToast } from '@/components/ui/toast';
@@ -36,6 +37,7 @@ export function ProdutosClient({ produtos: produtosIniciais, categorias }: Produ
   const [produtoMovimentacao, setProdutoMovimentacao] = useState<ProdutoComCategoria | null>(null);
   const [tipoMovimentacao, setTipoMovimentacao] = useState<'entrada' | 'saida'>('entrada');
   const [loadingForm, setLoadingForm] = useState(false);
+  const [excluindoId, setExcluindoId] = useState<number | null>(null);
 
   const produtosFiltrados = produtosIniciais.filter((p) => {
     if (busca) {
@@ -62,9 +64,14 @@ export function ProdutosClient({ produtos: produtosIniciais, categorias }: Produ
         toast('Produto cadastrado com sucesso!');
         setModalProduto(false);
         startTransition(() => {});
+      } else {
+        toast((result as any).erro ?? 'Erro ao cadastrar produto.', 'error');
       }
-    } catch { toast('Erro ao cadastrar produto.', 'error'); }
-    finally { setLoadingForm(false); }
+    } catch {
+      toast('Erro ao cadastrar produto.', 'error');
+    } finally {
+      setLoadingForm(false);
+    }
   }, [toast]);
 
   const handleEditarProduto = useCallback(async (data: ProdutoFormData) => {
@@ -76,17 +83,29 @@ export function ProdutosClient({ produtos: produtosIniciais, categorias }: Produ
         toast('Produto atualizado com sucesso!');
         setModalProduto(false);
         setProdutoEditando(null);
+      } else {
+        toast((result as any).erro ?? 'Erro ao atualizar produto.', 'error');
       }
-    } catch { toast('Erro ao atualizar produto.', 'error'); }
-    finally { setLoadingForm(false); }
+    } catch {
+      toast('Erro ao atualizar produto.', 'error');
+    } finally {
+      setLoadingForm(false);
+    }
   }, [produtoEditando, toast]);
 
   const handleExcluir = useCallback(async (id: number) => {
-    if (!confirm('Deseja inativar este produto?')) return;
-    startTransition(async () => {
-      await excluirProduto(id);
-      toast('Produto inativado.');
-    });
+    if (!confirm('Deseja excluir este produto permanentemente?')) return;
+    setExcluindoId(id);
+    try {
+      const result = await excluirProduto(id);
+      if (result.sucesso) {
+        toast('Produto excluído.');
+      } else {
+        toast((result as any).erro ?? 'Erro ao excluir produto.', 'error');
+      }
+    } finally {
+      setExcluindoId(null);
+    }
   }, [toast]);
 
   const handleMovimentacao = useCallback(async (data: MovimentacaoFormData) => {
@@ -100,8 +119,11 @@ export function ProdutosClient({ produtos: produtosIniciais, categorias }: Produ
       } else {
         toast(result.erro ?? 'Erro ao registrar movimentação.', 'error');
       }
-    } catch { toast('Erro ao registrar movimentação.', 'error'); }
-    finally { setLoadingForm(false); }
+    } catch {
+      toast('Erro ao registrar movimentação.', 'error');
+    } finally {
+      setLoadingForm(false);
+    }
   }, [toast]);
 
   const abrirEntrada = (p: ProdutoComCategoria) => { setProdutoMovimentacao(p); setTipoMovimentacao('entrada'); setModalMovimentacao(true); };
@@ -190,8 +212,9 @@ export function ProdutosClient({ produtos: produtosIniciais, categorias }: Produ
         {produtosFiltrados.map((produto) => {
           const baixo = estoqueBaixo(produto.quantidade, produto.quantidadeMinima);
           const vencendo = validadeProxima(produto.validade);
+          const excluindo = excluindoId === produto.id;
           return (
-            <div key={produto.id} className="rounded-xl border border-gray-200 bg-white p-4">
+            <div key={produto.id} className={cn('rounded-xl border border-gray-200 bg-white p-4 transition-opacity', excluindo && 'opacity-50')}>
               <div className="flex items-start justify-between gap-2">
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-gray-900 truncate">{produto.nome}</p>
@@ -219,17 +242,17 @@ export function ProdutosClient({ produtos: produtosIniciais, categorias }: Produ
                 </div>
               )}
               <div className="flex gap-2 mt-3 pt-3 border-t border-gray-100">
-                <button onClick={() => abrirEntrada(produto)} className="flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium text-green-700 bg-green-50 hover:bg-green-100 transition-colors">
+                <button onClick={() => abrirEntrada(produto)} disabled={excluindo} className="flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium text-green-700 bg-green-50 hover:bg-green-100 transition-colors disabled:opacity-50">
                   <TrendingUp size={13} /> Entrada
                 </button>
-                <button onClick={() => abrirSaida(produto)} className="flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 transition-colors">
+                <button onClick={() => abrirSaida(produto)} disabled={excluindo} className="flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 transition-colors disabled:opacity-50">
                   <TrendingDown size={13} /> Saída
                 </button>
-                <button onClick={() => { setProdutoEditando(produto); setModalProduto(true); }} className="flex items-center justify-center w-9 rounded-lg py-2 text-gray-500 bg-gray-100 hover:bg-gray-200 transition-colors">
+                <button onClick={() => { setProdutoEditando(produto); setModalProduto(true); }} disabled={excluindo} className="flex items-center justify-center w-9 rounded-lg py-2 text-gray-500 bg-gray-100 hover:bg-gray-200 transition-colors disabled:opacity-50">
                   <Edit2 size={14} />
                 </button>
-                <button onClick={() => handleExcluir(produto.id)} className="flex items-center justify-center w-9 rounded-lg py-2 text-gray-400 bg-gray-100 hover:text-red-600 hover:bg-red-50 transition-colors">
-                  <Trash2 size={14} />
+                <button onClick={() => handleExcluir(produto.id)} disabled={excluindo} className="flex items-center justify-center w-9 rounded-lg py-2 text-gray-400 bg-gray-100 hover:text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50">
+                  {excluindo ? <Spinner size="sm" /> : <Trash2 size={14} />}
                 </button>
               </div>
             </div>
@@ -263,8 +286,9 @@ export function ProdutosClient({ produtos: produtosIniciais, categorias }: Produ
               {produtosFiltrados.map((produto) => {
                 const baixo = estoqueBaixo(produto.quantidade, produto.quantidadeMinima);
                 const vencendo = validadeProxima(produto.validade);
+                const excluindo = excluindoId === produto.id;
                 return (
-                  <tr key={produto.id} className="hover:bg-gray-50/50 transition-colors">
+                  <tr key={produto.id} className={cn('hover:bg-gray-50/50 transition-colors', excluindo && 'opacity-50')}>
                     <td className="px-4 py-3">
                       <div className="flex flex-col">
                         <span className="text-sm font-medium text-gray-900">{produto.nome}</span>
@@ -290,10 +314,12 @@ export function ProdutosClient({ produtos: produtosIniciais, categorias }: Produ
                     <td className="px-4 py-3 text-right text-sm text-gray-600">{formatarMoeda(produto.preco)}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
-                        <button onClick={() => abrirEntrada(produto)} className="rounded p-1.5 text-green-600 hover:bg-green-50 transition-colors" title="Entrada"><TrendingUp size={15} /></button>
-                        <button onClick={() => abrirSaida(produto)} className="rounded p-1.5 text-red-500 hover:bg-red-50 transition-colors" title="Saída"><TrendingDown size={15} /></button>
-                        <button onClick={() => { setProdutoEditando(produto); setModalProduto(true); }} className="rounded p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors" title="Editar"><Edit2 size={15} /></button>
-                        <button onClick={() => handleExcluir(produto.id)} className="rounded p-1.5 text-gray-300 hover:text-red-600 hover:bg-red-50 transition-colors" title="Inativar"><Trash2 size={15} /></button>
+                        <button onClick={() => abrirEntrada(produto)} disabled={excluindo} className="rounded p-1.5 text-green-600 hover:bg-green-50 transition-colors disabled:opacity-50" title="Entrada"><TrendingUp size={15} /></button>
+                        <button onClick={() => abrirSaida(produto)} disabled={excluindo} className="rounded p-1.5 text-red-500 hover:bg-red-50 transition-colors disabled:opacity-50" title="Saída"><TrendingDown size={15} /></button>
+                        <button onClick={() => { setProdutoEditando(produto); setModalProduto(true); }} disabled={excluindo} className="rounded p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors disabled:opacity-50" title="Editar"><Edit2 size={15} /></button>
+                        <button onClick={() => handleExcluir(produto.id)} disabled={excluindo} className="rounded p-1.5 text-gray-300 hover:text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50" title="Excluir">
+                          {excluindo ? <Spinner size="sm" /> : <Trash2 size={15} />}
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -305,11 +331,24 @@ export function ProdutosClient({ produtos: produtosIniciais, categorias }: Produ
       </div>
 
       <Modal open={modalProduto} onClose={() => { setModalProduto(false); setProdutoEditando(null); }} title={produtoEditando ? 'Editar Produto' : 'Novo Produto'} size="xl">
-        <ProdutoForm produto={produtoEditando ?? undefined} categorias={categorias} onSubmit={produtoEditando ? handleEditarProduto : handleCriarProduto} onCancel={() => { setModalProduto(false); setProdutoEditando(null); }} loading={loadingForm} />
+        <ProdutoForm
+          produto={produtoEditando ?? undefined}
+          categorias={categorias}
+          onSubmit={produtoEditando ? handleEditarProduto : handleCriarProduto}
+          onCancel={() => { setModalProduto(false); setProdutoEditando(null); }}
+          loading={loadingForm}
+        />
       </Modal>
 
       <Modal open={modalMovimentacao} onClose={() => { setModalMovimentacao(false); setProdutoMovimentacao(null); }} title="Registrar Movimentação" size="md">
-        <MovimentacaoForm produtos={produtosIniciais} produtoIdInicial={produtoMovimentacao?.id} tipoInicial={tipoMovimentacao} onSubmit={handleMovimentacao} onCancel={() => { setModalMovimentacao(false); setProdutoMovimentacao(null); }} loading={loadingForm} />
+        <MovimentacaoForm
+          produtos={produtosIniciais}
+          produtoIdInicial={produtoMovimentacao?.id}
+          tipoInicial={tipoMovimentacao}
+          onSubmit={handleMovimentacao}
+          onCancel={() => { setModalMovimentacao(false); setProdutoMovimentacao(null); }}
+          loading={loadingForm}
+        />
       </Modal>
     </div>
   );
