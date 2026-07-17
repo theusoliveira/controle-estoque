@@ -7,7 +7,7 @@ interface CardProps {
 
 export function Card({ children, className }: CardProps) {
   return (
-    <div className={cn('rounded-xl border border-gray-200 bg-white', className)}>
+    <div className={cn('rounded-xl border border-slate-200 bg-white', className)}>
       {children}
     </div>
   );
@@ -15,7 +15,7 @@ export function Card({ children, className }: CardProps) {
 
 export function CardHeader({ children, className }: CardProps) {
   return (
-    <div className={cn('flex items-center justify-between px-6 py-4 border-b border-gray-100', className)}>
+    <div className={cn('flex items-center justify-between px-6 py-4 border-b border-slate-100', className)}>
       {children}
     </div>
   );
@@ -23,7 +23,7 @@ export function CardHeader({ children, className }: CardProps) {
 
 export function CardTitle({ children, className }: CardProps) {
   return (
-    <h3 className={cn('text-base font-semibold text-gray-900', className)}>
+    <h3 className={cn('text-base font-semibold text-slate-900', className)}>
       {children}
     </h3>
   );

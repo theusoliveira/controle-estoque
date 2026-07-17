@@ -1,6 +1,6 @@
 'use client';
 
-import { useForm } from 'react-hook-form';
+import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { schemaMovimentacao, type MovimentacaoFormData } from '@/lib/validations';
 import { Input } from '@/components/ui/input';
@@ -30,7 +30,7 @@ export function MovimentacaoForm({
   loading,
 }: MovimentacaoFormProps) {
   const { register, handleSubmit, watch, formState: { errors } } = useForm<MovimentacaoFormData>({
-    resolver: zodResolver(schemaMovimentacao) as any,
+    resolver: zodResolver(schemaMovimentacao) as Resolver<MovimentacaoFormData>,
     defaultValues: movimentacao
       ? {
           produtoId: movimentacao.produtoId,
@@ -52,7 +52,7 @@ export function MovimentacaoForm({
   const produtoSelecionado = produtos.find((p) => p.id === Number(produtoId));
 
   return (
-    <form onSubmit={handleSubmit(onSubmit as any)} className="space-y-5">
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       {/* Tipo */}
       <div className="grid grid-cols-2 gap-2">
         {(['entrada', 'saida'] as const).map((t) => (
@@ -64,7 +64,7 @@ export function MovimentacaoForm({
                 ? t === 'entrada'
                   ? 'border-green-500 bg-green-50 text-green-700'
                   : 'border-red-500 bg-red-50 text-red-700'
-                : 'border-gray-200 text-gray-500 hover:border-gray-300'
+                : 'border-slate-200 text-slate-500 hover:border-slate-300'
             )}
           >
             <input type="radio" value={t} className="sr-only" {...register('tipo')} />
@@ -89,9 +89,9 @@ export function MovimentacaoForm({
 
       {/* Estoque atual */}
       {produtoSelecionado && (
-        <div className="rounded-lg bg-gray-50 px-4 py-3 text-sm">
-          <span className="text-gray-500">Estoque atual: </span>
-          <span className="font-semibold text-gray-900">
+        <div className="rounded-lg bg-slate-50 px-4 py-3 text-sm">
+          <span className="text-slate-500">Estoque atual: </span>
+          <span className="font-semibold text-slate-900">
             {produtoSelecionado.quantidade} {produtoSelecionado.unidade}
           </span>
         </div>
@@ -121,7 +121,7 @@ export function MovimentacaoForm({
 
       <Textarea label="Observações" {...register('observacoes')} placeholder="Informações adicionais..." />
 
-      <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
+      <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
         <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
         <Button
           type="submit"

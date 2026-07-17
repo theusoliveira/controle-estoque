@@ -14,7 +14,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <div className="flex flex-col gap-1.5">
         {label && (
-          <label htmlFor={inputId} className="text-sm font-medium text-gray-700">
+          <label htmlFor={inputId} className="text-sm font-medium text-slate-700">
             {label}
             {props.required && <span className="text-red-500 ml-1">*</span>}
           </label>
@@ -23,9 +23,9 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           id={inputId}
           ref={ref}
           className={cn(
-            'h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-900',
-            'focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent',
-            'disabled:cursor-not-allowed disabled:bg-gray-50',
+            'h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900',
+            'focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent',
+            'disabled:cursor-not-allowed disabled:bg-slate-50',
             error && 'border-red-500 focus:ring-red-500',
             className
           )}

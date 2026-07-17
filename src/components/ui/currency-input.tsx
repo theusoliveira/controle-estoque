@@ -49,15 +49,17 @@ export function CurrencyInput({
   );
   const [touched, setTouched] = React.useState(value != null);
 
-  React.useEffect(() => {
-    if (value == null) {
-      setCents(0);
-      setTouched(false);
-    } else {
-      setCents(Math.round(value * 100));
-      setTouched(true);
-    }
-  }, [value]);
+  // Sincroniza o estado interno quando o `value` externo muda (ex: o form
+  // é resetado por fora). Em vez de useEffect (que causaria um render extra
+  // "committado" com o valor antigo antes de corrigir), ajustamos o estado
+  // durante o próprio render — padrão recomendado pelo React para esse caso.
+  // https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
+  const [valorAnterior, setValorAnterior] = React.useState(value);
+  if (value !== valorAnterior) {
+    setValorAnterior(value);
+    setCents(value != null ? Math.round(value * 100) : 0);
+    setTouched(value != null);
+  }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (disabled) return;
@@ -89,13 +91,13 @@ export function CurrencyInput({
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
-        <label htmlFor={inputId} className="text-sm font-medium text-gray-700">
+        <label htmlFor={inputId} className="text-sm font-medium text-slate-700">
           {label}
           {required && <span className="text-red-500 ml-1">*</span>}
         </label>
       )}
       <div className="relative">
-        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400 select-none">
+        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400 select-none">
           R$
         </span>
         <input
@@ -108,17 +110,17 @@ export function CurrencyInput({
           onChange={() => {}}
           onKeyDown={handleKeyDown}
           className={cn(
-            'h-10 w-full rounded-lg border border-gray-200 bg-white pl-9 pr-3 text-sm text-gray-900',
-            'placeholder:text-gray-400',
-            'focus:outline-none focus:ring-2 focus:ring-gray-900 focus:ring-offset-0 focus:border-transparent',
-            'disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500',
+            'h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-900',
+            'placeholder:text-slate-400',
+            'focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-0 focus:border-transparent',
+            'disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500',
             error && 'border-red-500 focus:ring-red-500',
             className
           )}
         />
       </div>
       {error && <p className="text-xs text-red-600">{error}</p>}
-      {hint && !error && <p className="text-xs text-gray-500">{hint}</p>}
+      {hint && !error && <p className="text-xs text-slate-500">{hint}</p>}
     </div>
   );
 }
