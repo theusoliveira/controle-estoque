@@ -6,9 +6,11 @@ import { movimentacoes, produtos } from '@/lib/db/schema';
 import { schemaMovimentacao } from '@/lib/validations';
 import { eq, and, gte, lte, desc } from 'drizzle-orm';
 import type { FiltrosMovimentacao } from '@/types';
+import { exigirOrganizacaoAtiva } from '@/lib/auth/organizacao-context';
 
 export async function listarMovimentacoes(filtros?: FiltrosMovimentacao) {
-  const condicoes = [];
+  const organizacao = await exigirOrganizacaoAtiva();
+  const condicoes = [eq(movimentacoes.organizacaoId, organizacao.id)];
 
   if (filtros?.produtoId) {
     condicoes.push(eq(movimentacoes.produtoId, filtros.produtoId));
@@ -26,7 +28,7 @@ export async function listarMovimentacoes(filtros?: FiltrosMovimentacao) {
   }
 
   return db.query.movimentacoes.findMany({
-    where: condicoes.length > 0 ? and(...condicoes) : undefined,
+    where: and(...condicoes),
     with: { produto: true },
     orderBy: [desc(movimentacoes.criadoEm)],
     limit: 200,
@@ -34,11 +36,13 @@ export async function listarMovimentacoes(filtros?: FiltrosMovimentacao) {
 }
 
 export async function registrarMovimentacao(data: unknown) {
+  const organizacao = await exigirOrganizacaoAtiva();
+
   try {
     const validado = schemaMovimentacao.parse(data);
 
     const produto = await db.query.produtos.findFirst({
-      where: eq(produtos.id, validado.produtoId),
+      where: and(eq(produtos.id, validado.produtoId), eq(produtos.organizacaoId, organizacao.id)),
     });
 
     if (!produto) {
@@ -58,6 +62,7 @@ export async function registrarMovimentacao(data: unknown) {
     }
 
     await db.insert(movimentacoes).values({
+      organizacaoId: organizacao.id,
       produtoId: validado.produtoId,
       tipo: validado.tipo,
       quantidade: validado.quantidade,
@@ -72,7 +77,7 @@ export async function registrarMovimentacao(data: unknown) {
     await db
       .update(produtos)
       .set({ quantidade: quantidadeNova, atualizadoEm: new Date() })
-      .where(eq(produtos.id, validado.produtoId));
+      .where(and(eq(produtos.id, validado.produtoId), eq(produtos.organizacaoId, organizacao.id)));
 
     revalidatePath('/produtos');
     revalidatePath('/movimentacoes');
@@ -85,12 +90,14 @@ export async function registrarMovimentacao(data: unknown) {
 }
 
 export async function atualizarMovimentacao(id: number, data: unknown) {
+  const organizacao = await exigirOrganizacaoAtiva();
+
   try {
     const validado = schemaMovimentacao.parse(data);
 
-    // Busca movimentação atual para reverter o estoque
+    // Busca movimentação atual (escopada pela organização) para reverter o estoque
     const movAtual = await db.query.movimentacoes.findFirst({
-      where: eq(movimentacoes.id, id),
+      where: and(eq(movimentacoes.id, id), eq(movimentacoes.organizacaoId, organizacao.id)),
     });
 
     if (!movAtual) {
@@ -98,7 +105,7 @@ export async function atualizarMovimentacao(id: number, data: unknown) {
     }
 
     const produto = await db.query.produtos.findFirst({
-      where: eq(produtos.id, movAtual.produtoId),
+      where: and(eq(produtos.id, movAtual.produtoId), eq(produtos.organizacaoId, organizacao.id)),
     });
 
     if (!produto) {
@@ -136,12 +143,12 @@ export async function atualizarMovimentacao(id: number, data: unknown) {
         responsavel: validado.responsavel ?? null,
         observacoes: validado.observacoes ?? null,
       })
-      .where(eq(movimentacoes.id, id));
+      .where(and(eq(movimentacoes.id, id), eq(movimentacoes.organizacaoId, organizacao.id)));
 
     await db
       .update(produtos)
       .set({ quantidade: quantidadeNova, atualizadoEm: new Date() })
-      .where(eq(produtos.id, movAtual.produtoId));
+      .where(and(eq(produtos.id, movAtual.produtoId), eq(produtos.organizacaoId, organizacao.id)));
 
     revalidatePath('/produtos');
     revalidatePath('/movimentacoes');
@@ -154,10 +161,12 @@ export async function atualizarMovimentacao(id: number, data: unknown) {
 }
 
 export async function excluirMovimentacao(id: number) {
+  const organizacao = await exigirOrganizacaoAtiva();
+
   try {
-    // Busca movimentação para reverter o estoque antes de deletar
+    // Busca movimentação (escopada) para reverter o estoque antes de deletar
     const movAtual = await db.query.movimentacoes.findFirst({
-      where: eq(movimentacoes.id, id),
+      where: and(eq(movimentacoes.id, id), eq(movimentacoes.organizacaoId, organizacao.id)),
     });
 
     if (!movAtual) {
@@ -165,7 +174,7 @@ export async function excluirMovimentacao(id: number) {
     }
 
     const produto = await db.query.produtos.findFirst({
-      where: eq(produtos.id, movAtual.produtoId),
+      where: and(eq(produtos.id, movAtual.produtoId), eq(produtos.organizacaoId, organizacao.id)),
     });
 
     if (!produto) {
@@ -184,12 +193,14 @@ export async function excluirMovimentacao(id: number) {
       return { sucesso: false, erro: 'Não é possível excluir: o estoque ficaria negativo' };
     }
 
-    await db.delete(movimentacoes).where(eq(movimentacoes.id, id));
+    await db
+      .delete(movimentacoes)
+      .where(and(eq(movimentacoes.id, id), eq(movimentacoes.organizacaoId, organizacao.id)));
 
     await db
       .update(produtos)
       .set({ quantidade: quantidadeRevertida, atualizadoEm: new Date() })
-      .where(eq(produtos.id, movAtual.produtoId));
+      .where(and(eq(produtos.id, movAtual.produtoId), eq(produtos.organizacaoId, organizacao.id)));
 
     revalidatePath('/produtos');
     revalidatePath('/movimentacoes');

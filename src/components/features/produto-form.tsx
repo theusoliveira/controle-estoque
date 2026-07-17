@@ -1,6 +1,6 @@
 'use client';
 
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { schemaProduto, type ProdutoFormData } from '@/lib/validations';
 import { Input } from '@/components/ui/input';
@@ -21,8 +21,13 @@ interface ProdutoFormProps {
 }
 
 export function ProdutoForm({ produto, categorias, onSubmit, onCancel, loading }: ProdutoFormProps) {
+  // zodResolver infere seu próprio tipo interno a partir dos `z.preprocess()`
+  // do schema (que aceitam string/"" antes de parsear), o que não bate
+  // estruturalmente com o tipo já parseado de ProdutoFormData. O cast para
+  // `Resolver<ProdutoFormData>` é seguro aqui: em runtime o resolver sempre
+  // entrega o formato de ProdutoFormData para o handleSubmit.
   const { register, handleSubmit, control, formState: { errors } } = useForm<ProdutoFormData>({
-    resolver: zodResolver(schemaProduto) as any,
+    resolver: zodResolver(schemaProduto) as Resolver<ProdutoFormData>,
     defaultValues: produto
       ? {
           nome: produto.nome,
@@ -46,9 +51,9 @@ export function ProdutoForm({ produto, categorias, onSubmit, onCancel, loading }
   });
 
   return (
-    <form onSubmit={handleSubmit(onSubmit as any)} className="space-y-5">
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       <div>
-        <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Informações Básicas</h4>
+        <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Informações Básicas</h4>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="col-span-1 sm:col-span-2">
             <Input label="Nome do Produto" required error={errors.nome?.message} {...register('nome')} placeholder="Ex: Detergente Líquido 500ml" />
@@ -61,7 +66,7 @@ export function ProdutoForm({ produto, categorias, onSubmit, onCancel, loading }
       </div>
 
       <div>
-        <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Lote e Validade</h4>
+        <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Lote e Validade</h4>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input label="Número do Lote" error={errors.lote?.message} {...register('lote')} placeholder="Ex: L2024001" />
           <Input label="Validade" type="date" error={errors.validade?.message} {...register('validade')} />
@@ -70,7 +75,7 @@ export function ProdutoForm({ produto, categorias, onSubmit, onCancel, loading }
       </div>
 
       <div>
-        <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Estoque e Preços</h4>
+        <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Estoque e Preços</h4>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <Input label="Quantidade" type="number" min="0" required error={errors.quantidade?.message} {...register('quantidade')} />
           <Input label="Qtd. Mínima" type="number" min="0" error={errors.quantidadeMinima?.message} {...register('quantidadeMinima')} hint="Alerta de estoque baixo" />
@@ -100,7 +105,7 @@ export function ProdutoForm({ produto, categorias, onSubmit, onCancel, loading }
         <Textarea label="Observações" {...register('observacoes')} placeholder="Informações adicionais..." />
       </div>
 
-      <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
+      <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
         <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
         <Button type="submit" loading={loading}>
           {produto ? 'Salvar Alterações' : 'Cadastrar Produto'}

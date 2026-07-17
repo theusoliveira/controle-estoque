@@ -2,6 +2,7 @@
   "name": "EstoqueApp",
   "short_name": "Estoque",
   "description": "Sistema de controle de estoque",
+  "id": "/dashboard",
   "start_url": "/dashboard",
   "display": "standalone",
   "background_color": "#f9fafb",
@@ -19,6 +20,20 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nova movimentação",
+      "short_name": "Movimentar",
+      "url": "/movimentacoes?nova=1",
+      "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Novo produto",
+      "short_name": "Produto",
+      "url": "/produtos?novo=1",
+      "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192" }]
     }
   ],
   "categories": ["business", "productivity"]

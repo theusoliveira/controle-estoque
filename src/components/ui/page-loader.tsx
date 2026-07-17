@@ -5,7 +5,7 @@ interface SkeletonProps {
 }
 
 export function Skeleton({ className }: SkeletonProps) {
-  return <div className={cn('rounded-lg bg-gray-100 animate-pulse', className)} />;
+  return <div className={cn('rounded-lg bg-slate-100 animate-pulse', className)} />;
 }
 
 export function PageLoader() {
@@ -22,10 +22,10 @@ export function PageLoader() {
       {/* Barra de busca */}
       <Skeleton className="h-10 w-full" />
       {/* Linhas */}
-      <div className="rounded-xl border border-gray-200 overflow-hidden">
+      <div className="rounded-xl border border-slate-200 overflow-hidden">
         <Skeleton className="h-10 w-full rounded-none" />
         {[...Array(5)].map((_, i) => (
-          <div key={i} className="flex gap-4 px-4 py-3 border-t border-gray-100">
+          <div key={i} className="flex gap-4 px-4 py-3 border-t border-slate-100">
             <Skeleton className="h-4 flex-1" />
             <Skeleton className="h-4 w-20" />
             <Skeleton className="h-4 w-16" />
@@ -46,7 +46,7 @@ export function DashboardLoader() {
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
         {[...Array(6)].map((_, i) => (
-          <div key={i} className="rounded-xl border border-gray-200 bg-white p-4 md:p-5 flex justify-between">
+          <div key={i} className="rounded-xl border border-slate-200 bg-white p-4 md:p-5 flex justify-between">
             <div className="flex flex-col gap-2">
               <Skeleton className="h-3 w-24" />
               <Skeleton className="h-7 w-16" />
@@ -55,12 +55,12 @@ export function DashboardLoader() {
           </div>
         ))}
       </div>
-      <div className="rounded-xl border border-gray-200 overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-100">
+      <div className="rounded-xl border border-slate-200 overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-100">
           <Skeleton className="h-5 w-40" />
         </div>
         {[...Array(5)].map((_, i) => (
-          <div key={i} className="flex gap-4 px-4 py-3 border-t border-gray-100">
+          <div key={i} className="flex gap-4 px-4 py-3 border-t border-slate-100">
             <Skeleton className="h-4 w-16" />
             <Skeleton className="h-4 flex-1" />
             <Skeleton className="h-4 w-12" />

@@ -45,19 +45,19 @@ export function Modal({ open, onClose, title, description, children, size = 'md'
         >
           {/* Handle bar no mobile */}
           <div className="md:hidden flex justify-center pt-3 pb-1">
-            <div className="w-10 h-1 rounded-full bg-gray-300" />
+            <div className="w-10 h-1 rounded-full bg-slate-300" />
           </div>
 
-          <div className="flex items-start justify-between px-4 md:px-6 py-3 md:py-4 border-b border-gray-100 sticky top-0 bg-white z-10">
+          <div className="flex items-start justify-between px-4 md:px-6 py-3 md:py-4 border-b border-slate-100 sticky top-0 bg-white z-10">
             <div>
-              <Dialog.Title className="text-base md:text-lg font-semibold text-gray-900">{title}</Dialog.Title>
+              <Dialog.Title className="text-base md:text-lg font-semibold text-slate-900">{title}</Dialog.Title>
               {description && (
-                <Dialog.Description className="mt-1 text-sm text-gray-500">{description}</Dialog.Description>
+                <Dialog.Description className="mt-1 text-sm text-slate-500">{description}</Dialog.Description>
               )}
             </div>
             <Dialog.Close asChild>
               <button
-                className="rounded-lg p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+                className="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
                 aria-label="Fechar"
               >
                 <X size={18} />

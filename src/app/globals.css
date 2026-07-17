@@ -1,9 +1,38 @@
 @import "tailwindcss";
 
+/*
+ * Sistema de design "EstoqueApp" — SaaS B2B denso e orientado a dados.
+ *
+ * Paleta: neutros frios (slate) + um único acento de marca ("teal de
+ * livro-razão") reservado para ações primárias, estados ativos e foco.
+ * Tipografia: Inter para UI, IBM Plex Mono para todo número/código que
+ * aparece em tabelas e KPIs — a identidade visual do produto é justamente
+ * essa leitura tabular de estoque, preço e quantidade, como um razão.
+ */
+@theme {
+  --font-mono: var(--font-ledger-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-brand-50: #eefaf7;
+  --color-brand-100: #d3f0e8;
+  --color-brand-200: #a8e0d1;
+  --color-brand-300: #75c9b5;
+  --color-brand-400: #47ab97;
+  --color-brand-500: #268c78;
+  --color-brand-600: #0d6e60;
+  --color-brand-700: #0a584d;
+  --color-brand-800: #08453c;
+  --color-brand-900: #06342d;
+}
+
 html, body {
   height: 100%;
 }
 
 * {
   box-sizing: border-box;
+}
+
+::selection {
+  background-color: var(--color-brand-200);
+  color: var(--color-brand-900);
 }

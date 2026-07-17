@@ -73,8 +73,8 @@ async function Stats() {
         <Card key={label}>
           <CardContent className="flex items-start justify-between gap-3 py-4 md:py-5">
             <div className="min-w-0">
-              <p className="text-xs md:text-sm text-gray-500 truncate">{label}</p>
-              <p className={cn('text-xl md:text-2xl font-bold mt-1', alert ? color : 'text-gray-900')}>
+              <p className="text-xs md:text-sm text-slate-500 truncate">{label}</p>
+              <p className={cn('font-mono tabular-nums text-xl md:text-2xl font-semibold mt-1', alert ? color : 'text-slate-900')}>
                 {value}
               </p>
             </div>
@@ -100,35 +100,35 @@ async function UltimasMovimentacoes() {
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="border-b border-gray-100 bg-gray-50">
-              <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Tipo</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Produto</th>
-              <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Qtd.</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase hidden sm:table-cell">Data</th>
+            <tr className="border-b border-slate-100 bg-slate-50">
+              <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Tipo</th>
+              <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Produto</th>
+              <th className="text-right px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Qtd.</th>
+              <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase hidden sm:table-cell">Data</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-slate-100">
             {ultimas.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-sm text-gray-400">
+                <td colSpan={4} className="px-4 py-8 text-center text-sm text-slate-400">
                   Nenhuma movimentação registrada.
                 </td>
               </tr>
             )}
             {ultimas.map((m) => (
-              <tr key={m.id} className="hover:bg-gray-50/50">
-                <td className="px-4 py-3">
+              <tr key={m.id} className="hover:bg-slate-50/50">
+                <td className="px-4 py-2.5">
                   {m.tipo === 'entrada' ? (
                     <Badge variant="success">Entrada</Badge>
                   ) : (
                     <Badge variant="danger">Saída</Badge>
                   )}
                 </td>
-                <td className="px-4 py-3 text-sm text-gray-900 max-w-[160px] truncate">{m.produto.nome}</td>
-                <td className="px-4 py-3 text-right text-sm font-semibold text-gray-900">
+                <td className="px-4 py-2.5 text-sm text-slate-900 max-w-[160px] truncate">{m.produto.nome}</td>
+                <td className="px-4 py-2.5 text-right font-mono tabular-nums text-sm font-semibold text-slate-900">
                   {m.tipo === 'entrada' ? '+' : '-'}{m.quantidade}
                 </td>
-                <td className="px-4 py-3 text-sm text-gray-500 whitespace-nowrap hidden sm:table-cell">
+                <td className="px-4 py-2.5 font-mono tabular-nums text-xs text-slate-500 whitespace-nowrap hidden sm:table-cell">
                   {formatarDataHora(m.criadoEm)}
                 </td>
               </tr>
@@ -144,19 +144,19 @@ export default function DashboardPage() {
   return (
     <div className="flex flex-col gap-4 md:gap-6">
       <div>
-        <h1 className="text-lg md:text-xl font-semibold text-gray-900">Dashboard</h1>
-        <p className="text-sm text-gray-500 mt-0.5">Visão geral do estoque</p>
+        <h1 className="text-lg md:text-xl font-semibold text-slate-900">Dashboard</h1>
+        <p className="text-sm text-slate-500 mt-0.5">Visão geral do estoque</p>
       </div>
       <Suspense fallback={
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
           {[...Array(6)].map((_, i) => (
-            <div key={i} className="h-24 rounded-xl bg-gray-100 animate-pulse" />
+            <div key={i} className="h-24 rounded-xl bg-slate-100 animate-pulse" />
           ))}
         </div>
       }>
         <Stats />
       </Suspense>
-      <Suspense fallback={<div className="h-64 rounded-xl bg-gray-100 animate-pulse" />}>
+      <Suspense fallback={<div className="h-64 rounded-xl bg-slate-100 animate-pulse" />}>
         <UltimasMovimentacoes />
       </Suspense>
     </div>
