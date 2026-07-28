@@ -12,13 +12,14 @@ import { MovimentacaoForm } from './movimentacao-form';
 import { useToast } from '@/components/ui/toast';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { registrarMovimentacao, atualizarMovimentacao, excluirMovimentacao } from '@/actions/movimentacoes';
-import type { MovimentacaoComProduto, Produto } from '@/lib/db/schema';
+import type { MovimentacaoComProduto } from '@/lib/db/schema';
 import type { MovimentacaoFormData } from '@/lib/validations';
+import type { ProdutoListagem } from '@/actions/produtos';
 import { formatarDataHora, cn } from '@/lib/utils';
 
 interface MovimentacoesClientProps {
   movimentacoes: MovimentacaoComProduto[];
-  produtos: Produto[];
+  produtos: ProdutoListagem[];
 }
 
 export function MovimentacoesClient({ movimentacoes: mov, produtos }: MovimentacoesClientProps) {
@@ -233,16 +234,19 @@ export function MovimentacoesClient({ movimentacoes: mov, produtos }: Movimentac
                           disabled={excluindo}
                           className="rounded p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors disabled:opacity-50"
                           title="Editar"
+                          aria-label={`Editar movimentação de ${m.produto.nome}`}
                         >
-                          <Edit2 size={15} />
+                          <Edit2 size={15} aria-hidden="true" />
                         </button>
                         <button
                           onClick={() => handleExcluir(m)}
                           disabled={excluindo}
                           className="rounded p-1.5 text-slate-300 hover:text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50"
                           title="Excluir"
+                          aria-label={`Excluir movimentação de ${m.produto.nome}`}
+                          aria-busy={excluindo}
                         >
-                          {excluindo ? <Spinner size="sm" /> : <Trash2 size={15} />}
+                          {excluindo ? <Spinner size="sm" /> : <Trash2 size={15} aria-hidden="true" />}
                         </button>
                       </div>
                     </td>

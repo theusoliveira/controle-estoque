@@ -1,6 +1,7 @@
 'use client';
 
-import { useForm, Controller, type Resolver } from 'react-hook-form';
+import { useEffect } from 'react';
+import { useForm, Controller, type Resolver, type Path } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { schemaProduto, type ProdutoFormData } from '@/lib/validations';
 import { Input } from '@/components/ui/input';
@@ -18,15 +19,20 @@ interface ProdutoFormProps {
   onSubmit: (data: ProdutoFormData) => Promise<void>;
   onCancel: () => void;
   loading?: boolean;
+  /**
+   * Erros por campo devolvidos pelo servidor (ex.: SKU duplicado, que só o
+   * banco sabe detectar). Aplicados nos inputs correspondentes.
+   */
+  camposErro?: Record<string, string>;
 }
 
-export function ProdutoForm({ produto, categorias, onSubmit, onCancel, loading }: ProdutoFormProps) {
+export function ProdutoForm({ produto, categorias, onSubmit, onCancel, loading, camposErro }: ProdutoFormProps) {
   // zodResolver infere seu próprio tipo interno a partir dos `z.preprocess()`
   // do schema (que aceitam string/"" antes de parsear), o que não bate
   // estruturalmente com o tipo já parseado de ProdutoFormData. O cast para
   // `Resolver<ProdutoFormData>` é seguro aqui: em runtime o resolver sempre
   // entrega o formato de ProdutoFormData para o handleSubmit.
-  const { register, handleSubmit, control, formState: { errors } } = useForm<ProdutoFormData>({
+  const { register, handleSubmit, control, setError, formState: { errors } } = useForm<ProdutoFormData>({
     resolver: zodResolver(schemaProduto) as Resolver<ProdutoFormData>,
     defaultValues: produto
       ? {
@@ -49,6 +55,15 @@ export function ProdutoForm({ produto, categorias, onSubmit, onCancel, loading }
         }
       : { quantidade: 0, quantidadeMinima: 0, unidade: 'un' },
   });
+
+  // Erros vindos do servidor viram erros de campo do formulário, para que
+  // apareçam abaixo do input errado em vez de só em um toast passageiro.
+  useEffect(() => {
+    if (!camposErro) return;
+    for (const [campo, mensagem] of Object.entries(camposErro)) {
+      setError(campo as Path<ProdutoFormData>, { type: 'server', message: mensagem });
+    }
+  }, [camposErro, setError]);
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">

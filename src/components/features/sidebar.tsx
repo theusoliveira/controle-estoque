@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Package,
   ArrowLeftRight,
+  Tag,
   Settings,
   BarChart3,
   ShieldCheck,
@@ -20,6 +21,7 @@ import { SairButton } from './sair-button';
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/produtos', label: 'Produtos', icon: Package },
+  { href: '/categorias', label: 'Categorias', icon: Tag },
   { href: '/movimentacoes', label: 'Movimentações', icon: ArrowLeftRight },
 ];
 

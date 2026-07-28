@@ -2,12 +2,13 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Package, ArrowLeftRight, Settings, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, Package, ArrowLeftRight, Tag, Settings, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const navItemsBase = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/produtos', label: 'Produtos', icon: Package },
+  { href: '/categorias', label: 'Categorias', icon: Tag },
   { href: '/movimentacoes', label: 'Movim.', icon: ArrowLeftRight },
 ];
 

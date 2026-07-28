@@ -12,10 +12,19 @@ export class ContaBloqueadaError extends CredentialsSignin {
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  trustHost: true,
   session: {
     strategy: 'jwt',
-    maxAge: 12 * 60 * 60, // 12 horas — sessão expira e exige novo login
-    updateAge: 60 * 60, // renova o token a cada 1h de uso ativo
+    // Janela deslizante: o token vale 7 dias contados a partir da última
+    // renovação, e `updateAge` faz essa renovação acontecer no máximo uma vez
+    // por hora de uso. Efeito prático: quem usa o app regularmente nunca é
+    // deslogado; uma sessão realmente abandonada expira em até 7 dias.
+    //
+    // O valor anterior (12h) era curto para o uso real: quem abrisse o app às
+    // 7h e ficasse sem mexer até depois das 19h precisava logar de novo, e um
+    // turno longo ou um plantão que virasse o dia batia no limite.
+    maxAge: 7 * 24 * 60 * 60,
+    updateAge: 60 * 60,
   },
   pages: {
     signIn: '/login',
