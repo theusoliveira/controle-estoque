@@ -7,6 +7,7 @@ import { schemaProduto } from '@/lib/validations';
 import { eq, and, ilike, lte, or, sql } from 'drizzle-orm';
 import type { FiltrosProduto } from '@/types';
 import { exigirOrganizacaoAtiva } from '@/lib/auth/organizacao-context';
+import { tratarErroAction } from '@/lib/erros-action';
 
 export async function listarProdutos(filtros?: FiltrosProduto) {
   const organizacao = await exigirOrganizacaoAtiva();
@@ -47,10 +48,33 @@ export async function listarProdutos(filtros?: FiltrosProduto) {
 
   return db.query.produtos.findMany({
     where: and(...condicoes),
-    with: { categoria: true },
+    // Apenas as colunas que a listagem realmente renderiza ou filtra. O payload
+    // desta query é serializado e enviado ao browser em toda navegação para
+    // /produtos — campos longos como descricao e observacoes pesavam sem
+    // aparecer em tela. Para editar, buscarProduto() traz o registro completo.
+    columns: {
+      id: true,
+      nome: true,
+      marca: true,
+      sku: true,
+      lote: true,
+      fornecedor: true,
+      validade: true,
+      preco: true,
+      quantidade: true,
+      quantidadeMinima: true,
+      unidade: true,
+      categoriaId: true,
+    },
+    with: {
+      categoria: { columns: { id: true, nome: true } },
+    },
     orderBy: (p, { asc }) => [asc(p.nome)],
   });
 }
+
+/** Formato enxuto de produto usado na listagem (derivado da query acima). */
+export type ProdutoListagem = Awaited<ReturnType<typeof listarProdutos>>[number];
 
 export async function buscarProduto(id: number) {
   const organizacao = await exigirOrganizacaoAtiva();
@@ -96,10 +120,9 @@ export async function criarProduto(data: unknown) {
 
     revalidatePath('/produtos');
     revalidatePath('/dashboard');
-    return { sucesso: true, produto: novo };
+    return { sucesso: true as const, produto: novo };
   } catch (err) {
-    console.error('Erro ao criar produto:', err);
-    return { sucesso: false, erro: 'Erro ao cadastrar produto' };
+    return tratarErroAction(err, 'criarProduto', 'Erro ao cadastrar produto');
   }
 }
 
@@ -118,10 +141,9 @@ export async function atualizarProduto(id: number, data: unknown) {
 
     revalidatePath('/produtos');
     revalidatePath('/dashboard');
-    return { sucesso: true, produto: atualizado };
+    return { sucesso: true as const, produto: atualizado };
   } catch (err) {
-    console.error('Erro ao atualizar produto:', err);
-    return { sucesso: false, erro: 'Erro ao atualizar produto' };
+    return tratarErroAction(err, 'atualizarProduto', 'Erro ao atualizar produto');
   }
 }
 
@@ -135,10 +157,9 @@ export async function excluirProduto(id: number) {
 
     revalidatePath('/produtos');
     revalidatePath('/dashboard');
-    return { sucesso: true };
+    return { sucesso: true as const };
   } catch (err) {
-    console.error('Erro ao excluir produto:', err);
-    return { sucesso: false, erro: 'Erro ao excluir produto' };
+    return tratarErroAction(err, 'excluirProduto', 'Erro ao excluir produto');
   }
 }
 

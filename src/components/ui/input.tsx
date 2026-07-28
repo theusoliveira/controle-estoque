@@ -10,6 +10,10 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, label, error, hint, id, ...props }, ref) => {
     const inputId = id ?? label?.toLowerCase().replace(/\s+/g, '-');
+    // Sem estas associações, o leitor de tela lê o campo e a mensagem de erro
+    // como dois textos soltos, sem indicar que um se refere ao outro.
+    const hintId = hint ? `${inputId}-hint` : undefined;
+    const errorId = error ? `${inputId}-error` : undefined;
     return (
       <div className="flex flex-col gap-1.5">
         {label && (
@@ -21,6 +25,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         <input
           id={inputId}
           ref={ref}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={[errorId, hintId].filter(Boolean).join(' ') || undefined}
           className={cn(
             'h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900',
             'placeholder:text-slate-400',
@@ -31,8 +37,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           )}
           {...props}
         />
-        {error && <p className="text-xs text-red-600">{error}</p>}
-        {hint && !error && <p className="text-xs text-slate-500">{hint}</p>}
+        {error && <p id={errorId} className="text-xs text-red-600">{error}</p>}
+        {hint && !error && <p id={hintId} className="text-xs text-slate-500">{hint}</p>}
       </div>
     );
   }

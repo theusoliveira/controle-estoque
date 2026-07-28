@@ -7,11 +7,23 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import type { Produto, Movimentacao } from '@/lib/db/schema';
+import type { Movimentacao } from '@/lib/db/schema';
+
+/**
+ * Só o que o seletor e o resumo de saldo precisam. Tipo estrutural em vez de
+ * `Produto` completo para que a listagem enxuta também sirva aqui.
+ */
+type ProdutoSelecionavel = {
+  id: number;
+  nome: string;
+  sku: string | null;
+  quantidade: number;
+  unidade: string | null;
+};
 import { cn } from '@/lib/utils';
 
 interface MovimentacaoFormProps {
-  produtos: Produto[];
+  produtos: ProdutoSelecionavel[];
   movimentacao?: Movimentacao;
   produtoIdInicial?: number;
   tipoInicial?: 'entrada' | 'saida';
@@ -83,7 +95,10 @@ export function MovimentacaoForm({
         options={produtos.map((p) => ({ value: p.id, label: `${p.nome}${p.sku ? ` (${p.sku})` : ''}` }))}
         placeholder="Selecionar produto..."
         error={errors.produtoId?.message}
+        // Campo já travado na edição; o hint explica o porquê, que antes ficava
+        // implícito — um select cinza sem motivo parece bug.
         disabled={!!movimentacao}
+        hint={movimentacao ? 'Para movimentar outro produto, exclua esta movimentação e registre uma nova.' : undefined}
         {...register('produtoId')}
       />
 
