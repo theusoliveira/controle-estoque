@@ -5,6 +5,7 @@ import { db } from '@/lib/db';
 import { usuarios } from '@/lib/db/schema';
 import { verificarSenha } from '@/lib/auth/senha';
 import { contaBloqueada, registrarLoginSucesso, registrarTentativaFalha } from '@/lib/auth/rate-limit';
+import { authConfig } from '@/lib/auth/auth.config';
 
 /** Erro customizado para diferenciar bloqueio temporário de credencial inválida. */
 export class ContaBloqueadaError extends CredentialsSignin {
@@ -12,23 +13,7 @@ export class ContaBloqueadaError extends CredentialsSignin {
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  trustHost: true,
-  session: {
-    strategy: 'jwt',
-    // Janela deslizante: o token vale 7 dias contados a partir da última
-    // renovação, e `updateAge` faz essa renovação acontecer no máximo uma vez
-    // por hora de uso. Efeito prático: quem usa o app regularmente nunca é
-    // deslogado; uma sessão realmente abandonada expira em até 7 dias.
-    //
-    // O valor anterior (12h) era curto para o uso real: quem abrisse o app às
-    // 7h e ficasse sem mexer até depois das 19h precisava logar de novo, e um
-    // turno longo ou um plantão que virasse o dia batia no limite.
-    maxAge: 7 * 24 * 60 * 60,
-    updateAge: 60 * 60,
-  },
-  pages: {
-    signIn: '/login',
-  },
+  ...authConfig,
   providers: [
     Credentials({
       name: 'Credenciais',
@@ -74,20 +59,4 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
   ],
-  callbacks: {
-    async jwt({ token, user }) {
-      if (user) {
-        token.id = user.id as string;
-        token.superAdmin = Boolean((user as { superAdmin?: boolean }).superAdmin);
-      }
-      return token;
-    },
-    async session({ session, token }) {
-      if (session.user) {
-        session.user.id = token.id as string;
-        session.user.superAdmin = Boolean(token.superAdmin);
-      }
-      return session;
-    },
-  },
 });
