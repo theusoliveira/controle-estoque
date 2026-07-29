@@ -11,30 +11,29 @@ export async function autenticar(_prevState: unknown, formData: FormData) {
   const callbackUrl = String(formData.get('callbackUrl') ?? '/dashboard');
 
   if (!email || !senha) {
-    return { erro: 'Informe e-mail e senha' };
+    return { erro: 'Informe e-mail e senha', redirecionarPara: null };
   }
 
   try {
     await signIn('credentials', {
       email,
       senha,
-      redirectTo: callbackUrl || '/dashboard',
+      redirect: false, // sem redirect dentro da action — evita o 303 que a Netlify mangla
     });
-    return { erro: null };
+    return { erro: null, redirecionarPara: callbackUrl || '/dashboard' };
   } catch (err) {
     if (err instanceof ContaBloqueadaError) {
-      return { erro: 'Muitas tentativas incorretas. Tente novamente em alguns minutos.' };
+      return { erro: 'Muitas tentativas incorretas. Tente novamente em alguns minutos.', redirecionarPara: null };
     }
     if (err instanceof AuthError) {
-      return { erro: 'E-mail ou senha inválidos' };
+      return { erro: 'E-mail ou senha inválidos', redirecionarPara: null };
     }
-    // NEXT_REDIRECT é lançado pelo signIn em caso de sucesso — deixa propagar
     throw err;
   }
 }
 
 export async function sair() {
-  await signOut({ redirectTo: '/login' });
+  await signOut({ redirect: false }); // idem — sem redirect interno
 }
 
 export async function selecionarOrganizacao(organizacaoId: number) {

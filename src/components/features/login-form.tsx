@@ -1,12 +1,24 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { autenticar } from '@/actions/auth';
 
 export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
-  const [state, formAction, pending] = useActionState(autenticar, { erro: null as string | null });
+  const router = useRouter();
+  const [state, formAction, pending] = useActionState(autenticar, {
+    erro: null as string | null,
+    redirecionarPara: null as string | null,
+  });
+
+  useEffect(() => {
+    if (state?.redirecionarPara) {
+      router.push(state.redirecionarPara);
+      router.refresh(); // garante que o layout autenticado busque a sessão nova
+    }
+  }, [state?.redirecionarPara, router]);
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
