@@ -1,17 +1,19 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { LogOut } from 'lucide-react';
 import { sair } from '@/actions/auth';
 import { cn } from '@/lib/utils';
 
 export function SairButton({ className, colapsada }: { className?: string; colapsada?: boolean }) {
-  const router = useRouter();
-
   const handleClick = async () => {
     await sair();
-    router.push('/login');
-    router.refresh();
+    // Navegação "dura" (recarrega o documento) em vez de router.push/refresh:
+    // em produção o Next.js mantém um cache de rotas no cliente, e um <Link>
+    // para /login pode ter sido pré-buscado enquanto o usuário ainda estava
+    // autenticado — nesse caso o router.push reaproveitaria esse cache e
+    // devolveria o usuário para /dashboard mesmo com a sessão já encerrada.
+    // window.location.href força uma requisição nova, sem esse cache.
+    window.location.href = '/login';
   };
 
   return (
