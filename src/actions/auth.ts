@@ -2,7 +2,7 @@
 
 import { cookies } from 'next/headers';
 import { AuthError } from 'next-auth';
-import { signIn, signOut, ContaBloqueadaError } from '@/lib/auth/auth';
+import { signIn, ContaBloqueadaError } from '@/lib/auth/auth';
 import { COOKIE_ORGANIZACAO_ATIVA, listarOrganizacoesDoUsuario, exigirUsuario } from '@/lib/auth/organizacao-context';
 
 export async function autenticar(_prevState: unknown, formData: FormData) {
@@ -32,20 +32,26 @@ export async function autenticar(_prevState: unknown, formData: FormData) {
   }
 }
 
-export async function sair() {
-  await signOut({ redirect: false }); // idem — sem redirect interno
-
-  // Reforço defensivo: em produção (Netlify), o Set-Cookie de exclusão gerado
-  // pelo signOut() às vezes não chega a limpar a sessão no navegador quando a
-  // action roda atrás do proxy/edge da Netlify. Apagamos os cookies de auth
-  // manualmente aqui para garantir que a sessão realmente termine, usando os
-  // mesmos nomes/prefixos que o Auth.js usa (o prefixo muda com useSecureCookies).
+/**
+ * Limpa apenas o cookie de organização ativa.
+ *
+ * O encerramento da sessão do NextAuth propriamente dito NÃO acontece mais
+ * aqui — foi movido para o client, via `signOut()` de `next-auth/react`
+ * (ver `sair-button.tsx`). Motivo: essa chamada de servidor rodava como
+ * Server Action em cima de uma rota protegida (ex.: POST em /dashboard), e
+ * toda requisição para uma rota protegida passa pelo middleware, que chama
+ * `auth()` e — por causa do `session.updateAge` (sessão "rolante") —
+ * reemite um Set-Cookie *renovando* a sessão antiga na mesma resposta em
+ * que o signOut() emitia o Set-Cookie de exclusão. Os dois chegavam juntos
+ * ao navegador (um apagando, outro recriando o mesmo cookie), e em
+ * produção o efeito vencedor era o de renovação — por isso o usuário
+ * continuava logado e caía de volta no /dashboard. Chamando signOut() do
+ * client contra /api/auth/signout, que está fora do matcher do middleware
+ * (`matcher` já exclui `api/auth`), o middleware nunca roda nessa
+ * requisição e não há mais essa corrida entre dois Set-Cookie.
+ */
+export async function limparOrganizacaoAtiva() {
   const cookieStore = await cookies();
-  const seguro = process.env.NODE_ENV === 'production';
-
-  cookieStore.delete(`${seguro ? '__Secure-' : ''}authjs.session-token`);
-  cookieStore.delete(`${seguro ? '__Secure-' : ''}authjs.callback-url`);
-  cookieStore.delete(`${seguro ? '__Host-' : ''}authjs.csrf-token`);
   cookieStore.delete(COOKIE_ORGANIZACAO_ATIVA);
 }
 
