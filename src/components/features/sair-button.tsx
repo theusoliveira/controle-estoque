@@ -1,18 +1,22 @@
 'use client';
 
+import { signOut } from 'next-auth/react';
 import { LogOut } from 'lucide-react';
-import { sair } from '@/actions/auth';
+import { limparOrganizacaoAtiva } from '@/actions/auth';
 import { cn } from '@/lib/utils';
 
 export function SairButton({ className, colapsada }: { className?: string; colapsada?: boolean }) {
   const handleClick = async () => {
-    await sair();
-    // Navegação "dura" (recarrega o documento) em vez de router.push/refresh:
-    // em produção o Next.js mantém um cache de rotas no cliente, e um <Link>
-    // para /login pode ter sido pré-buscado enquanto o usuário ainda estava
-    // autenticado — nesse caso o router.push reaproveitaria esse cache e
-    // devolveria o usuário para /dashboard mesmo com a sessão já encerrada.
-    // window.location.href força uma requisição nova, sem esse cache.
+    // signOut() do next-auth/react chama /api/auth/signout — rota que o
+    // middleware.ts explicitly exclui do matcher. Isso evita a corrida com
+    // a renovação automática de sessão do middleware (ver comentário em
+    // limparOrganizacaoAtiva, em @/actions/auth) que fazia o logout não
+    // "pegar" em produção.
+    await signOut({ redirect: false });
+    await limparOrganizacaoAtiva();
+    // Navegação "dura" (recarrega o documento) em vez de router.push: evita
+    // que um cache de rota do Next no cliente devolva uma versão antiga,
+    // ainda autenticada, de /login.
     window.location.href = '/login';
   };
 
