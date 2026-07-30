@@ -34,6 +34,19 @@ export async function autenticar(_prevState: unknown, formData: FormData) {
 
 export async function sair() {
   await signOut({ redirect: false }); // idem — sem redirect interno
+
+  // Reforço defensivo: em produção (Netlify), o Set-Cookie de exclusão gerado
+  // pelo signOut() às vezes não chega a limpar a sessão no navegador quando a
+  // action roda atrás do proxy/edge da Netlify. Apagamos os cookies de auth
+  // manualmente aqui para garantir que a sessão realmente termine, usando os
+  // mesmos nomes/prefixos que o Auth.js usa (o prefixo muda com useSecureCookies).
+  const cookieStore = await cookies();
+  const seguro = process.env.NODE_ENV === 'production';
+
+  cookieStore.delete(`${seguro ? '__Secure-' : ''}authjs.session-token`);
+  cookieStore.delete(`${seguro ? '__Secure-' : ''}authjs.callback-url`);
+  cookieStore.delete(`${seguro ? '__Host-' : ''}authjs.csrf-token`);
+  cookieStore.delete(COOKIE_ORGANIZACAO_ATIVA);
 }
 
 export async function selecionarOrganizacao(organizacaoId: number) {
